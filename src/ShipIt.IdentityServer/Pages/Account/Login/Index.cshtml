@@ -24,8 +24,9 @@
                             <input type="hidden" asp-for="Input.ReturnUrl" />
 
                             <div class="form-group">
-                                <label asp-for="Input.Username"></label>
-                                <input class="form-control" placeholder="Username" asp-for="Input.Username" autofocus>
+                                <label asp-for="Input.Email"></label>
+                                <!-- autocomplete staat nog op username, maar dat is een signaal naar de browser de username voor een account te suggesten. Dat blijft geldig hoewel we het email adres gebruiken als username. Beetje raar, maar het is zo.-->
+                                <input type="email" class="form-control" placeholder="Email" asp-for="Input.Email" autocomplete="username" autofocus>
                             </div>
                             <div class="form-group">
                                 <label asp-for="Input.Password"></label>
