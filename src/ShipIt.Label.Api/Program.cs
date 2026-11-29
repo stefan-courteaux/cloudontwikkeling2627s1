@@ -6,6 +6,7 @@ using ShipIt.Label.Domain;
 using ShipIt.Label.Domain.DTO;
 using ShipIt.Label.Persistence;
 using ShipIt.PriceQuote.Api.Contracts;
+using Duende.IdentityModel.Client;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -53,9 +54,26 @@ app.MapPost("api/labels", async Task<CreatedAtRoute<string>> (
     [FromBody] LabelRequestContract contract, 
     IDomainController domain) => {
 
-    // get price
+    // create http client
     var httpClient = clientFactory.CreateClient();
-    var baseUrl = "https://hogent-stefanc-gent-quote.azurewebsites.net";
+
+    // get token
+    var isUrl = "https://localhost:5001";
+    var disco = await httpClient.GetDiscoveryDocumentAsync(isUrl); 
+    var tokenResponse = await httpClient
+        .RequestClientCredentialsTokenAsync( 
+            new ClientCredentialsTokenRequest {
+                Address = disco.TokenEndpoint,
+                ClientId = "labelclient",
+                ClientSecret = "secret",
+                Scope = "shipit.pricequotes.api.read"
+            });
+    
+    // set token
+    httpClient.SetBearerToken(tokenResponse.AccessToken!);
+
+    // get price
+    var baseUrl = "http://localhost:5116";
     var url = $"{baseUrl}/api/pricequote/{contract.QuoteId}";//TODO url should be plural for resources
 
     var options = new JsonSerializerOptions();
@@ -63,6 +81,7 @@ app.MapPost("api/labels", async Task<CreatedAtRoute<string>> (
     options.PropertyNameCaseInsensitive = true;
     var response = await httpClient
         .GetFromJsonAsync<PriceQuoteResponseContract>(url, options); 
+    httpClient.SetBearerToken(string.Empty);
 
     // create label
     var creation = new LabelCreationDTO{
